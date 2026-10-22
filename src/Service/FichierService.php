@@ -3,16 +3,17 @@
 namespace App\Service;
 
 use App\Entity\Fichier;
+use App\Entity\User;
 use App\Repository\FichierRepository;
+use Doctrine\ORM\EntityManagerInterface;
 
 class FichierService
 {
-    private FichierRepository $fichierRepository;
 
-    public function __construct(FichierRepository $fichierRepository)
-    {
-        $this->fichierRepository = $fichierRepository;
-    }
+    public function __construct(
+        private readonly FichierRepository $fichierRepository,
+        private readonly EntityManagerInterface $entityManager
+    ){}
 
     public function getAllFichiers(): array
     {
@@ -26,7 +27,7 @@ class FichierService
         return $this->fichierRepository->find($id);
     }
 
-    public function createFichier(string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password): Fichier
+    public function createFichier(string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password, User $user): Fichier
     {
         $fichier = new Fichier();
         $fichier->setName($name);
@@ -35,8 +36,10 @@ class FichierService
         $fichier->setExpirationDate($expiration_date);
         $fichier->setIsExpired($isExpired);
         $fichier->setPassword($password);
+        $fichier->addCreator($user);
 
-        $this->fichierRepository->save($fichier, true);
+        $this->entityManager->persist($fichier);
+        $this->entityManager->flush();
 
         return $fichier;
     }

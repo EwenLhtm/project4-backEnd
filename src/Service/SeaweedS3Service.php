@@ -19,6 +19,7 @@ class SeaweedS3Service
             'version' => 'latest',
             'region' => $region,
             'endpoint' => $endpoint,
+            'use_path_style_endpoint' => true,
             'credentials' => [
                 'key' => $accessKey,
                 'secret' => $secretKey,
