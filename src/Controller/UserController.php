@@ -10,6 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 use App\Service\UserService;
 
+#[Route('/api')]
 final class UserController extends AbstractController
 {
     private UserService $userService;
