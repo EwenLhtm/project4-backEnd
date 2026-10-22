@@ -19,5 +19,20 @@ services:
     App\:
         resource: '../src/'
 
+    # App\Service\S3Service:
+    #     arguments:
+    #         $endpoint: '%s3.endpoint%'
+    #         $region: '%s3.region%'
+    #         $bucket: '%s3.bucket%'
+    #         $accessKey: '%s3.access_key%'
+    #         $secretKey: '%s3.secret_key%'
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+    # parameters:
+    #     s3.endpoint: '%env(S3_ENDPOINT)%'
+    #     s3.region: '%env(S3_REGION)%'
+    #     s3.bucket: '%env(S3_BUCKET)%'
+    #     s3.access_key: '%env(S3_ACCESS_KEY)%'
+    #     s3.secret_key: '%env(S3_SECRET_KEY)%'
+
