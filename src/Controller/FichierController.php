@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Fichier;
 use App\Service\SeaweedS3Service;
 use App\Service\FichierService;
 use App\Repository\UserRepository;
@@ -28,20 +29,56 @@ final class FichierController extends AbstractController
         // TODO : Récupérer l'utilisateur connecté à partir du token d'authentification
         $user = $this->userRepository->find($request->request->get('user_id')); // Récupère l'utilisateur connecté
 
+        // Vérifie si le fichier est trouvé
         if (!$file) {
-            return new JsonResponse(['error' => 'No file provided'], 400);
+            return new JsonResponse(['error' => 'Aucun fichier fourni'], 400);
         }
 
         try {
+            // Récupère le nom original du fichier et sa taille
             $fileName = $file->getClientOriginalName();
             $size = $file->getSize();
-            $expirationDate = new \datetime('+7 days'); // Par défaut, le fichier expire dans 7 jours
-            $password = $request->request->get('password'); // Récupère le mot de passe si fourni
 
+            // Vérifie si la taille du fichier dépasse la limite autorisée
+            if ($size > 1024 * 1024 * 1024) { // Limite de taille de fichier à 1 Go
+                return new JsonResponse(['error' => 'Le fichier est trop volumineux. La taille maximale autorisée est de 1 Go.'], 400);
+            }
+            // On définit la date d'expiration du fichier en fonction de l'entrée de l'utilisateur ou par défaut à 7 jours
+            $expirationTime = $request->request->get('expiration_time'); // Récupère le temps d'expiration si fourni
+            if ($expirationTime && $expirationTime <= 7 && $expirationTime >= 1) {
+                $expirationDate = new \datetime('+' . $expirationTime . ' days');
+            } else {
+                $expirationDate = new \datetime('+7 days'); // Par défaut, le fichier expire dans 7 jours
+            }
+
+            // Récupère le mot de passe si fourni et vérifie sa longueur
+            $password = $request->request->get('password'); // Récupère le mot de passe si fourni
+            if (!$password){
+                $password = null; // Si aucun mot de passe n'est fourni, on le définit à null
+            } else if (strlen($password) < 6) {
+                return new JsonResponse(['error' => 'Le mot de passe doit contenir au moins 6 caractères.'], 400);
+            }
+
+            // On récupère le tableau de tags si fourni, sinon on le définit à un tableau vide
+            $tags = $request->request->get('tags'); // Récupère les tags si fournis
+            if (!$tags) {
+                $tags = []; // Si aucun tag n'est fourni, on le définit à un tableau vide
+            } else {
+                // On vérifie que les tags sont bien un tableau
+                if (!is_array($tags)) {
+                    return new JsonResponse(['error' => 'Les tags doivent être fournis sous forme de tableau.'], 400);
+                }
+            }
+            
+            // Vérifie si l'extension du fichier est autorisée
+            if (!Fichier::isExtensionAllowed($fileName)) {
+                return new JsonResponse(['error' => 'Extension de fichier non autorisée'], 400);
+            }
+            
             // Génère un token unique pour le fichier
             $token = bin2hex(random_bytes(16));
 
-            $fichier = $this->fichierService->createFichier($fileName, $token, $size, $expirationDate, false, $password, $user);
+            $fichier = $this->fichierService->createFichier($fileName, $token, $size, $expirationDate, false, $password, $user, $tags);
 
             $this->seaweedS3Service->uploadFile($token, $file->getPathname(), $file->getMimeType());
 
@@ -49,6 +86,20 @@ final class FichierController extends AbstractController
         } catch (\Exception $e) {
             return new JsonResponse(['error' => $e->getMessage()], 500);
         }
+    }
+
+    #[Route('/history/{userId}', name: 'fichier_history', methods: ['GET'])]
+    public function history(Int $userId): JsonResponse
+    {
+        // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
+        // TODO : Récupérer l'utilisateur connecté à partir du token d'authentification
+        $user = $this->userRepository->find($userId); // Récupère l'utilisateur connecté
+
+        if (!$user) {
+            return new JsonResponse(['error' => 'User not found'], 404);
+        }
+
+        return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $user->getFichiers()], 200, [], ['groups' => 'fichier:read']);
     }
 
 }

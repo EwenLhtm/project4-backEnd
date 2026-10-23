@@ -8,6 +8,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -16,9 +17,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['fichier:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['fichier:read'])]
     private ?string $email = null;
 
     #[ORM\Column(length: 255)]
@@ -28,6 +31,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      * @var Collection<int, Fichier>
      */
     #[ORM\ManyToMany(targetEntity: Fichier::class, mappedBy: 'creator')]
+    #[Groups(['fichier:read'])]
     private Collection $fichiers;
 
     public function __construct()

@@ -15,10 +15,9 @@ class FichierService
         private readonly EntityManagerInterface $entityManager
     ){}
 
-    public function getAllFichiers(): array
+    public function getAllFichiers(User $user): array
     {
-        // TODO : Avoir uniquement la liste des fichiers de l'utilisateur connecté
-        return $this->fichierRepository->findAll();
+        return $this->fichierRepository->findBy(['creator' => $user]);
     }
 
     public function getFichierById(int $id): ?Fichier
@@ -27,7 +26,7 @@ class FichierService
         return $this->fichierRepository->find($id);
     }
 
-    public function createFichier(string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password, User $user): Fichier
+    public function createFichier(string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password, User $user, array $tags): Fichier
     {
         $fichier = new Fichier();
         $fichier->setName($name);
@@ -37,6 +36,10 @@ class FichierService
         $fichier->setIsExpired($isExpired);
         $fichier->setPassword($password);
         $fichier->addCreator($user);
+
+        foreach ($tags as $tag) {
+            $fichier->addTag($tag);
+        }
 
         $this->entityManager->persist($fichier);
         $this->entityManager->flush();

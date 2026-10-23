@@ -6,6 +6,7 @@ use App\Repository\FichierRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: FichierRepository::class)]
 class Fichier
@@ -13,21 +14,27 @@ class Fichier
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['fichier:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['fichier:read'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['fichier:read'])]
     private ?string $token = null;
 
     #[ORM\Column]
+    #[Groups(['fichier:read'])]
     private ?int $size = null;
 
     #[ORM\Column]
+    #[Groups(['fichier:read'])]
     private ?\DateTime $expiration_date = null;
 
     #[ORM\Column]
+    #[Groups(['fichier:read'])]
     private ?bool $isExpired = null;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -43,6 +50,7 @@ class Fichier
      * @var Collection<int, Tag>
      */
     #[ORM\ManyToMany(targetEntity: Tag::class, inversedBy: 'fichiers')]
+    #[Groups(['fichier:read'])]
     private Collection $Tag;
 
     public function __construct()
@@ -174,5 +182,29 @@ class Fichier
         $this->Tag->removeElement($tag);
 
         return $this;
+    }
+
+    public static function isExtensionAllowed(string $filename): bool
+    {
+        $BLOCKED_EXTENSIONS = [
+            // Exécutables Windows
+            'exe', 'msi', 'com', 'scr', 'pif',
+
+            // Scripts Windows
+            'bat', 'cmd', 'ps1', 'vbs', 'vbe', 'wsf', 'wsh',
+
+            // Scripts et exécutables système
+            'sh', 'bash', 'bin', 'dll', 'sys', 'so',
+
+            // Scripts web potentiellement dangereux
+            'php', 'phtml', 'phar', 'cgi', 'pl', 'py',
+
+            // Fichiers de raccourcis et d'installation
+            'lnk', 'reg', 'hta', 'jar',
+        ];
+
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+        return !in_array($extension, $BLOCKED_EXTENSIONS);
     }
 }
