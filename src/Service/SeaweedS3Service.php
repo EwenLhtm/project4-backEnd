@@ -40,14 +40,14 @@ class SeaweedS3Service
         ]);
     }
 
-    public function download(string $key): string
+    public function download(string $key): object
     {
         $result = $this->s3Client->getObject([
             'Bucket' => $this->bucket,
             'Key' => $key,
         ]);
 
-        return $result['Body']->getContents();
+        return $result['Body'];
     }
 
     public function delete(string $key): void

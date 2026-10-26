@@ -184,6 +184,12 @@ class Fichier
         return $this;
     }
 
+    /**
+     * Vérifie si l'extension d'un fichier est autorisée.
+     *
+     * @param string $filename Le nom du fichier.
+     * @return bool True si l'extension est autorisée, false sinon.
+     */
     public static function isExtensionAllowed(string $filename): bool
     {
         $BLOCKED_EXTENSIONS = [

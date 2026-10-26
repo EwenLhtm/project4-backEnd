@@ -9,6 +9,9 @@ use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api')]
@@ -84,6 +87,69 @@ final class FichierController extends AbstractController
 
             return new JsonResponse(['message' => 'Fichier enregistré avec succès', 'fichier' => $fichier], 200);
         } catch (\Exception $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    #[Route('/download', name: 'fichier_download', methods: ['POST'])]
+    public function download(Request $request): Response
+    {
+        try {
+            // TODO : Récupérer l'utilisateur connecté à partir du token d'authentification
+            $user = $this->userRepository->find($request->request->get('user_id')); // Récupère l'utilisateur connecté
+            $fichier = $this->fichierService->getFichierById((int)$request->request->get('fichier_id'));
+
+            if (!$fichier) {
+                return new JsonResponse(['error' => 'Fichier non trouvé'], 404);
+            }
+
+            // Vérifie si le fichier appartient à l'utilisateur connecté
+            if (!$fichier->getCreator()->contains($user)) {
+                return new JsonResponse(['error' => 'Vous n\'avez pas la permission de télécharger ce fichier'], 403);
+            }
+
+            // Vérifie si le fichier est expiré
+            if ($fichier->isExpired()) {
+                return new JsonResponse(['error' => 'Le fichier est expiré'], 403);
+            }
+
+            // Vérifie si le fichier est protégé par un mot de passe
+            if ($fichier->getPassword()) {
+                $password = $request->request->get('password');
+                if (!$password || $password !== $fichier->getPassword()) {
+                    return new JsonResponse(['error' => 'Mot de passe incorrect ou manquant'], 403);
+                }
+            }
+
+            $downloadFichier = $this->seaweedS3Service->download($fichier->getToken());
+
+            $response = new StreamedResponse( function () use ($downloadFichier) {
+                while (!$downloadFichier->eof()) {
+                    echo $downloadFichier->read(1024);
+
+                    if (connection_aborted()) {
+                        break;
+                    }
+                }
+
+                $downloadFichier->close();
+            });
+
+            $response->headers->set(
+                'content-type',
+                'application/octet-stream'
+            );
+
+            $response->headers->set(
+                'content-disposition',
+                HeaderUtils::makeDisposition(
+                    HeaderUtils::DISPOSITION_ATTACHMENT,
+                    $fichier->getName()
+                )
+            );
+
+            return $response;
+        }catch (\Exception $e) {
             return new JsonResponse(['error' => $e->getMessage()], 500);
         }
     }
