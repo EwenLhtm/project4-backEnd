@@ -39,4 +39,9 @@ class UserService
 
         return $user;
     }
+
+    public function getUserByEmail(string $email): ?User
+    {
+        return $this->userRepository->findOneBy(['email' => mb_strtolower(trim($email))]);
+    }
 }
