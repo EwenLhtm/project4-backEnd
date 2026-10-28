@@ -5,7 +5,7 @@ namespace App\Controller;
 use App\Entity\Fichier;
 use App\Service\SeaweedS3Service;
 use App\Service\FichierService;
-use App\Repository\UserRepository;
+use App\Repository\FichierRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +20,7 @@ final class FichierController extends AbstractController
     public function __construct(
         private readonly SeaweedS3Service $seaweedS3Service,
         private readonly FichierService $fichierService,
-        private readonly UserRepository $userRepository
+        private readonly FichierRepository $fichierRepository
     ){}
 
     #[Route('/upload', name: 'fichier_upload', methods: ['POST'])]
@@ -29,8 +29,7 @@ final class FichierController extends AbstractController
         $file = $request->files->get('file');
 
         // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
-        // TODO : Récupérer l'utilisateur connecté à partir du token d'authentification
-        $user = $this->userRepository->find($request->request->get('user_id')); // Récupère l'utilisateur connecté
+        $user = $this->getUser(); // Récupère l'utilisateur connecté
 
         // Vérifie si le fichier est trouvé
         if (!$file) {
@@ -95,8 +94,7 @@ final class FichierController extends AbstractController
     public function download(Request $request): Response
     {
         try {
-            // TODO : Récupérer l'utilisateur connecté à partir du token d'authentification
-            $user = $this->userRepository->find($request->request->get('user_id')); // Récupère l'utilisateur connecté
+            $user = $this->getUser(); // Récupère l'utilisateur connecté
             $fichier = $this->fichierService->getFichierById((int)$request->request->get('fichier_id'));
 
             if (!$fichier) {
@@ -154,18 +152,20 @@ final class FichierController extends AbstractController
         }
     }
 
-    #[Route('/history/{userId}', name: 'fichier_history', methods: ['GET'])]
-    public function history(Int $userId): JsonResponse
+
+    #[Route('/history', name: 'fichier_history', methods: ['GET'])]
+    public function history(): JsonResponse
     {
         // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
-        // TODO : Récupérer l'utilisateur connecté à partir du token d'authentification
-        $user = $this->userRepository->find($userId); // Récupère l'utilisateur connecté
+        $user = $this->getUser(); // Récupère l'utilisateur connecté
 
         if (!$user) {
             return new JsonResponse(['error' => 'User not found'], 404);
         }
 
-        return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $user->getFichiers()], 200, [], ['groups' => 'fichier:read']);
+        $fichiers = $this->fichierRepository->findBy(['creator' => $user]);
+
+        return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $fichiers], 200, [], ['groups' => 'fichier:read']);
     }
 
 }
