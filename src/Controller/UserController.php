@@ -63,17 +63,4 @@ final class UserController extends AbstractController
             return new JsonResponse(['message' => 'An error occurred: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
-
-    #[Route('/debug-auth-header', methods: ['GET'])]
-    public function debugAuthHeader(
-        \Symfony\Component\HttpFoundation\Request $request
-    ): \Symfony\Component\HttpFoundation\JsonResponse {
-        return $this->json([
-            'authorization_present' => $request->headers->has('Authorization'),
-            'bearer_present' => str_starts_with(
-                (string) $request->headers->get('Authorization'),
-                'Bearer '
-            ),
-        ]);
-    }
 }
