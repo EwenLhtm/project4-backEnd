@@ -28,7 +28,6 @@ class TagService
     {
         $tag = new Tag();
         $tag->setName($name);
-        $tag->setColor($color);
 
         $this->tagRepository->save($tag, true);
 
@@ -38,7 +37,6 @@ class TagService
     public function updateTag(Tag $tag, string $name, ?string $color): Tag
     {
         $tag->setName($name);
-        $tag->setColor($color);
 
         $this->tagRepository->save($tag, true);
 
