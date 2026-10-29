@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\FichierRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 
@@ -25,9 +26,17 @@ class Fichier
     #[Groups(['fichier:read'])]
     private ?string $token = null;
 
+    #[ORM\Column(length: 255)]
+    #[Groups(['fichier:read'])]
+    private ?string $url_token = null;
+
     #[ORM\Column]
     #[Groups(['fichier:read'])]
     private ?int $size = null;
+
+    #[ORM\Column(type: Types::DATE_MUTABLE)]
+    #[Groups(['fichier:read'])]
+    private ?\DateTime $upload_date = null;
 
     #[ORM\Column]
     #[Groups(['fichier:read'])]
@@ -49,14 +58,13 @@ class Fichier
     /**
      * @var Collection<int, Tag>
      */
-    #[ORM\ManyToMany(targetEntity: Tag::class, inversedBy: 'fichiers')]
-    #[Groups(['fichier:read'])]
-    private Collection $Tag;
+    #[ORM\OneToMany(targetEntity: Tag::class, mappedBy: 'fichier')]
+    private Collection $tags;
 
     public function __construct()
     {
         $this->creator = new ArrayCollection();
-        $this->Tag = new ArrayCollection();
+        $this->tags = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -88,6 +96,18 @@ class Fichier
         return $this;
     }
 
+    public function getUrlToken(): ?string
+    {
+        return $this->url_token;
+    }
+
+    public function setUrlToken(string $url_token): static
+    {
+        $this->url_token = $url_token;
+
+        return $this;
+    }
+
     public function getSize(): ?int
     {
         return $this->size;
@@ -96,6 +116,18 @@ class Fichier
     public function setSize(int $size): static
     {
         $this->size = $size;
+
+        return $this;
+    }
+
+    public function getUploadDate(): ?\DateTime
+    {
+        return $this->upload_date;
+    }
+
+    public function setUploadDate(\DateTime $upload_date): static
+    {
+        $this->upload_date = $upload_date;
 
         return $this;
     }
@@ -161,17 +193,18 @@ class Fichier
     }
 
     /**
-     * @return Collection<int, Tag>
-     */
-    public function getTag(): Collection
+    * @return Collection<int, Tag>
+    */
+    public function getTags(): Collection
     {
-        return $this->Tag;
+        return $this->tags;
     }
 
     public function addTag(Tag $tag): static
     {
-        if (!$this->Tag->contains($tag)) {
-            $this->Tag->add($tag);
+        if (!$this->tags->contains($tag)) {
+            $this->tags->add($tag);
+            $tag->setFichier($this);
         }
 
         return $this;
@@ -179,7 +212,12 @@ class Fichier
 
     public function removeTag(Tag $tag): static
     {
-        $this->Tag->removeElement($tag);
+        if ($this->tags->removeElement($tag)) {
+            // set the owning side to null (unless already changed)
+            if ($tag->getFichier() === $this) {
+                $tag->setFichier(null);
+            }
+        }
 
         return $this;
     }
@@ -213,4 +251,6 @@ class Fichier
 
         return !in_array($extension, $BLOCKED_EXTENSIONS);
     }
+
+
 }

@@ -3,8 +3,6 @@
 namespace App\Entity;
 
 use App\Repository\TagRepository;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: TagRepository::class)]
@@ -18,19 +16,8 @@ class Tag
     #[ORM\Column(length: 255)]
     private ?string $name = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $color = null;
-
-    /**
-     * @var Collection<int, Fichier>
-     */
-    #[ORM\ManyToMany(targetEntity: Fichier::class, mappedBy: 'Tag')]
-    private Collection $fichiers;
-
-    public function __construct()
-    {
-        $this->fichiers = new ArrayCollection();
-    }
+    #[ORM\ManyToOne(inversedBy: 'tags')]
+    private ?Fichier $fichier = null;
 
     public function getId(): ?int
     {
@@ -49,41 +36,14 @@ class Tag
         return $this;
     }
 
-    public function getColor(): ?string
+    public function getFichier(): ?Fichier
     {
-        return $this->color;
+        return $this->fichier;
     }
 
-    public function setColor(?string $color): static
+    public function setFichier(?Fichier $fichier): static
     {
-        $this->color = $color;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, Fichier>
-     */
-    public function getFichiers(): Collection
-    {
-        return $this->fichiers;
-    }
-
-    public function addFichier(Fichier $fichier): static
-    {
-        if (!$this->fichiers->contains($fichier)) {
-            $this->fichiers->add($fichier);
-            $fichier->addTag($this);
-        }
-
-        return $this;
-    }
-
-    public function removeFichier(Fichier $fichier): static
-    {
-        if ($this->fichiers->removeElement($fichier)) {
-            $fichier->removeTag($this);
-        }
+        $this->fichier = $fichier;
 
         return $this;
     }
