@@ -21,7 +21,6 @@ final class FichierController extends AbstractController
     public function __construct(
         private readonly SeaweedS3Service $seaweedS3Service,
         private readonly FichierService $fichierService,
-        private readonly FichierRepository $fichierRepository
     ){}
 
     #[Route('/upload', name: 'fichier_upload', methods: ['POST'])]
@@ -56,7 +55,7 @@ final class FichierController extends AbstractController
 
             // Récupère le mot de passe si fourni et vérifie sa longueur
             $password = $request->request->get('password'); // Récupère le mot de passe si fourni
-            if (!$password){
+            if (!$password || strlen($password) === 0) {
                 $password = null; // Si aucun mot de passe n'est fourni, on le définit à null
             } else if (strlen($password) < 6) {
                 return new JsonResponse(['error' => 'Le mot de passe doit contenir au moins 6 caractères.'], 400);
@@ -91,12 +90,13 @@ final class FichierController extends AbstractController
         }
     }
 
-    #[Route('/download', name: 'fichier_download', methods: ['POST'])]
+    #[Route('/download/{token}', name: 'fichier_download', methods: ['GET'])]
     public function download(Request $request): Response
     {
         try {
+            /** @var User $user */
             $user = $this->getUser(); // Récupère l'utilisateur connecté
-            $fichier = $this->fichierService->getFichierById((int)$request->request->get('fichier_id'));
+            $fichier = $this->fichierService->getFichierByToken($request->attributes->get('token'));
 
             if (!$fichier) {
                 return new JsonResponse(['error' => 'Fichier non trouvé'], 404);
@@ -115,7 +115,7 @@ final class FichierController extends AbstractController
             // Vérifie si le fichier est protégé par un mot de passe
             if ($fichier->getPassword()) {
                 $password = $request->request->get('password');
-                if (!$password || $password !== $fichier->getPassword()) {
+                if (!$password || !password_verify($password, $fichier->getPassword())) {
                     return new JsonResponse(['error' => 'Mot de passe incorrect ou manquant'], 403);
                 }
             }
@@ -149,6 +149,22 @@ final class FichierController extends AbstractController
 
             return $response;
         }catch (\Exception $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    #[Route('/info/{token}', name: 'fichier_info', methods: ['GET'])]
+    public function info(string $token): JsonResponse
+    {
+        try {
+            $fichier = $this->fichierService->getFichierByToken($token);
+
+            if (!$fichier) {
+                return new JsonResponse(['error' => 'Fichier non trouvé'], 404);
+            }
+
+            return $this->json(['message' => 'Fichier récupéré avec succès', 'fichier' => $fichier], 200, [], ['groups' => 'fichier:read']);
+        } catch (\Exception $e) {
             return new JsonResponse(['error' => $e->getMessage()], 500);
         }
     }

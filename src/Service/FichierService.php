@@ -20,10 +20,20 @@ class FichierService
         return $this->fichierRepository->findBy(['creator' => $user]);
     }
 
-    public function getFichierById(int $id): ?Fichier
+    public function getFichierById(int $id, User $user): ?Fichier
     {
-        // TODO : Avoir uniquement le fichier si il appartient à l'utilisateur connecté
+        $fichier = $this->fichierRepository->find($id);
+
+        if ($fichier && !$fichier->getCreator()->contains($user)) {
+            return null; // L'utilisateur n'est pas le créateur du fichier
+        }
+
         return $this->fichierRepository->find($id);
+    }
+
+    public function getFichierByToken(string $token): ?Fichier
+    {
+        return $this->fichierRepository->findOneBy(['url_token' => $token]);
     }
 
     public function createFichier(string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password, User $user, array $tags): Fichier
@@ -31,10 +41,19 @@ class FichierService
         $fichier = new Fichier();
         $fichier->setName($name);
         $fichier->setToken($token);
+        $fichier->setUrlToken(bin2hex(random_bytes(5))); // Génère un token aléatoire pour l'URL
         $fichier->setSize($size);
+        $fichier->setUploadDate(new \DateTime());
         $fichier->setExpirationDate($expiration_date);
         $fichier->setIsExpired($isExpired);
-        $fichier->setPassword($password);
+
+        // Vérifie si un mot de passe est fourni et si oui, on le crypté avant de le stocker
+        if ($password) {
+            $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+            $fichier->setPassword($hashedPassword);
+        } else {
+            $fichier->setPassword(null);
+        }
         $fichier->addCreator($user);
 
         foreach ($tags as $tag) {
@@ -47,24 +66,35 @@ class FichierService
         return $fichier;
     }
 
-    public function updateFichier(Fichier $fichier, string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password): Fichier
+    public function updateFichier(Fichier $fichier, User $user, string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password): Fichier
     {
-        // TODO : Modifier uniquement le fichier si il appartient à l'utilisateur connecté
+        if (!$fichier->getCreator()->contains($user)) {
+            throw new \Exception("L'utilisateur n'est pas le créateur du fichier.");
+        }
+
         $fichier->setName($name);
         $fichier->setToken($token);
         $fichier->setSize($size);
         $fichier->setExpirationDate($expiration_date);
         $fichier->setIsExpired($isExpired);
-        $fichier->setPassword($password);
+
+        // Vérifie si un mot de passe est fourni et si oui, on le crypté avant de le stocker
+        if ($password) {
+            $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+            $fichier->setPassword($hashedPassword);
+        }
 
         $this->fichierRepository->save($fichier, true);
 
         return $fichier;
     }
 
-    public function deleteFichier(Fichier $fichier): void
+    public function deleteFichier(Fichier $fichier, User $user): void
     {
-        // TODO : Supprimer uniquement le fichier si il appartient à l'utilisateur connecté
+        if (!$fichier->getCreator()->contains($user)) {
+            throw new \Exception("L'utilisateur n'est pas le créateur du fichier.");
+        }
+
         $this->fichierRepository->remove($fichier, true);
     }
 }
