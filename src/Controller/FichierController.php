@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Fichier;
+use App\Entity\User;
 use App\Service\SeaweedS3Service;
 use App\Service\FichierService;
 use App\Repository\FichierRepository;
@@ -156,16 +157,16 @@ final class FichierController extends AbstractController
     #[Route('/history', name: 'fichier_history', methods: ['GET'])]
     public function history(): JsonResponse
     {
+
         // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
+        /** @var User $user */
         $user = $this->getUser(); // Récupère l'utilisateur connecté
 
         if (!$user) {
             return new JsonResponse(['error' => 'User not found'], 404);
         }
 
-        $fichiers = $this->fichierRepository->findBy(['creator' => $user]);
-
-        return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $fichiers], 200, [], ['groups' => 'fichier:read']);
+        return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $user->getFichiers()], 200, [], ['groups' => 'fichier:read']);
     }
 
 }
