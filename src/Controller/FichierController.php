@@ -169,7 +169,6 @@ final class FichierController extends AbstractController
         }
     }
 
-
     #[Route('/history', name: 'fichier_history', methods: ['GET'])]
     public function history(): JsonResponse
     {
@@ -182,7 +181,33 @@ final class FichierController extends AbstractController
             return new JsonResponse(['error' => 'User not found'], 404);
         }
 
-        return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $user->getFichiers()], 200, [], ['groups' => 'fichier:read']);
+        // Filtre les fichiers pour ne garder que ceux qui ne sont pas expirés
+        $fichiers = array_filter($user->getFichiers()->toArray(), function (Fichier $fichier) {
+            return !$fichier->isExpired();
+        });
+
+        return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $fichiers], 200, [], ['groups' => 'fichier:read']);
+    }
+
+    #[Route('/delete/{id}', name: 'fichier_delete', methods: ['DELETE'])]
+    public function delete(int $id): JsonResponse
+    {
+        try {
+            /** @var User $user */
+            $user = $this->getUser(); // Récupère l'utilisateur connecté
+            $fichier = $this->fichierService->getFichierById($id, $user);
+
+            if (!$fichier) {
+                return new JsonResponse(['error' => 'Fichier non trouvé ou vous n\'êtes pas le créateur'], 404);
+            }
+
+            $this->seaweedS3Service->delete($fichier->getToken());
+            $this->fichierService->deleteFichier($fichier, $user);
+
+            return new JsonResponse(['message' => 'Fichier supprimé avec succès'], 200);
+        } catch (\Exception $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 500);
+        }
     }
 
 }
