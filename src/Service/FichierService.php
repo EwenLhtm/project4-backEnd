@@ -13,7 +13,8 @@ class FichierService
     public function __construct(
         private readonly FichierRepository $fichierRepository,
         private readonly EntityManagerInterface $entityManager,
-        private readonly TagService $tagService
+        private readonly TagService $tagService,
+        private readonly SeaweedS3Service $seaweedS3Service
     ){}
 
     public function getAllFichiers(User $user): array
@@ -118,5 +119,14 @@ class FichierService
         }
 
         $this->fichierRepository->remove($fichier, true);
+    }
+
+    public function autoDelete(Fichier $fichier): void
+    {
+        $fichier->setIsExpired(true);
+        $this->fichierRepository->save($fichier, true);
+
+        // Supprime le fichier du stockage SeaweedFS
+        $this->seaweedS3Service->delete($fichier->getToken());
     }
 }
