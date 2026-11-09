@@ -15,7 +15,6 @@ class UploadRequest
         maxSize: '1G',
         maxSizeMessage: "Le fichier ne doit pas dépasser 1 Go."
     )]
-    #[Assert\Callback(callback: 'isExtensionAllowed')]
     public mixed $file = null;
 
     #[Assert\NotBlank(message: "la date d'expiration est requise")]
@@ -38,6 +37,7 @@ class UploadRequest
 
     public array $tags = [];
 
+    #[Assert\Callback]
     public function validateFile(
         ExecutionContextInterface $context
     ): void {

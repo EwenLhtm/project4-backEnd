@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use OpenApi\Attributes as OA;
@@ -59,9 +60,10 @@ final class FichierController extends AbstractController
             $user = $this->getUser(); // Récupère l'utilisateur connecté
             
             $data = new UploadRequest();
+            $file = $request->files->get('file');
 
             $body = json_decode($request->getContent(), true);
-            $data->file = $body['file'] ?? null;
+            $data->file = $file ?? null;
             $data->expiration_time = $body['expiration_time'] ?? 7;
             $data->password = $body['password'] ?? null;
             $data->tags = $body['tags'] ?? [];
@@ -80,10 +82,12 @@ final class FichierController extends AbstractController
 
             $fichier = $this->fichierService->createFichier($fileName, $token, $size, $expirationDate, false, $data->password, $user, $data->tags);
 
-            $this->seaweedS3Service->uploadFile($token, $fichier->getName(), $data->file->getMimeType());
+            $this->seaweedS3Service->uploadFile($token, $file->getPathname(), $file->getMimeType());
 
-            return new JsonResponse(['message' => 'Fichier enregistré avec succès', 'fichier' => $fichier], 200);
-        } catch (\Exception $e) {
+            return $this->json(['message' => 'Fichier enregistré avec succès', 'fichier' => $fichier], 200, [], ['groups' => 'fichier:read']);
+        } catch (UnprocessableEntityHttpException $e) {
+            return new JsonResponse(['message' => 'Données invalides', 'errors' => json_decode($e->getMessage(), true)], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }  catch (\Exception $e) {
             return new JsonResponse(['error' => $e->getMessage()], 500);
         }
     }
