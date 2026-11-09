@@ -2,10 +2,13 @@
 
 namespace App\Controller;
 
+use App\Service\RequestValidator;
+use App\DTO\{RegisterRequest, LoginRequest};
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use OpenApi\Attributes as OA;
@@ -18,6 +21,7 @@ final class UserController extends AbstractController
 {
     public function __construct(
         private readOnly UserService $userService,
+        private readOnly RequestValidator $requestValidator,
         private readOnly JWTTokenManagerInterface $jwtManager
     ){}
 
@@ -45,21 +49,27 @@ final class UserController extends AbstractController
     )]
     public function login(Request $request): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-        $email = $data['email'] ?? '';
-        $password = $data['password'] ?? '';
-
         try {
-            $user = $this->userService->login($email, $password);
+            $data = new LoginRequest();
+
+            $body = json_decode($request->getContent(), true);
+            $data->email = $body['email'] ?? null;
+            $data->password = $body['password'] ?? null;
+
+            $this->requestValidator->validate($data);
+
+            $user = $this->userService->login($data->email, $data->password);
 
             if ($user) {
                 $token = $this->jwtManager->create($user);
-                return new JsonResponse(['message' => 'Login successful', 'token' => $token], Response::HTTP_OK);
+                return new JsonResponse(['message' => 'Connexion réussie', 'token' => $token], Response::HTTP_OK);
             } else {
-                return new JsonResponse(['message' => 'Invalid credentials'], Response::HTTP_UNAUTHORIZED);
+                return new JsonResponse(['message' => 'Identifiants invalides'], Response::HTTP_UNAUTHORIZED);
             }
+        } catch (UnprocessableEntityHttpException $e) {
+            return new JsonResponse(['message' => 'Données invalides', 'errors' => json_decode($e->getMessage(), true)], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (\Exception $e) {
-            return new JsonResponse(['message' => 'An error occurred: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return new JsonResponse(['message' => 'Une erreur est survenue: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -90,24 +100,32 @@ final class UserController extends AbstractController
     )]
     public function register(Request $request): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-        $email = $data['email'] ?? '';
-        $password = $data['password'] ?? '';
-
-        if (empty($email) || empty($password)) {
-            return new JsonResponse(['message' => 'Email and password are required'], Response::HTTP_BAD_REQUEST);
-        }
-
         try {
-            if ($this->userService->getUserByEmail($email)) {
-                return new JsonResponse(['message' => 'Email already exists'], Response::HTTP_CONFLICT);
+            $data = new RegisterRequest();
+
+            $body = json_decode($request->getContent(), true);
+
+            if (!is_array($body)) {
+                return new JsonResponse(['message' => 'Le JSON est invalide'], Response::HTTP_BAD_REQUEST);
             }
 
-            $user = $this->userService->register($email, $password);
+            $data->email = $body['email'] ?? null;
+            $data->password = $body['password'] ?? null;
+            $data->passwordConfirmation = $body['passwordConfirmation'] ?? null;
+            
+            $this->requestValidator->validate($data);
 
-            return new JsonResponse(['message' => 'Registration successful', 'user' => ['id' => $user->getId(), 'email' => $user->getEmail()]], Response::HTTP_CREATED);
+            if ($this->userService->getUserByEmail($data->email)) {
+                return new JsonResponse(['message' => "L'email existe déjà"], Response::HTTP_CONFLICT);
+            }
+
+            $user = $this->userService->register($data->email, $data->password);
+
+            return new JsonResponse(['message' => 'Enregistrement réussi', 'user' => ['id' => $user->getId(), 'email' => $user->getEmail()]], Response::HTTP_CREATED);
+        } catch (UnprocessableEntityHttpException $e) {
+            return new JsonResponse(['message' => 'Données invalides', 'errors' => json_decode($e->getMessage(), true)], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (\Exception $e) {
-            return new JsonResponse(['message' => 'An error occurred: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return new JsonResponse(['message' => 'Une erreur est survenue: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 }

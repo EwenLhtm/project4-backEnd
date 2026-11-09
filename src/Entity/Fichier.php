@@ -221,36 +221,4 @@ class Fichier
 
         return $this;
     }
-
-    /**
-     * Vérifie si l'extension d'un fichier est autorisée.
-     *
-     * @param string $filename Le nom du fichier.
-     * @return bool True si l'extension est autorisée, false sinon.
-     */
-    public static function isExtensionAllowed(string $filename): bool
-    {
-        $BLOCKED_EXTENSIONS = [
-            // Exécutables Windows
-            'exe', 'msi', 'com', 'scr', 'pif',
-
-            // Scripts Windows
-            'bat', 'cmd', 'ps1', 'vbs', 'vbe', 'wsf', 'wsh',
-
-            // Scripts et exécutables système
-            'sh', 'bash', 'bin', 'dll', 'sys', 'so',
-
-            // Scripts web potentiellement dangereux
-            'php', 'phtml', 'phar', 'cgi', 'pl', 'py',
-
-            // Fichiers de raccourcis et d'installation
-            'lnk', 'reg', 'hta', 'jar',
-        ];
-
-        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-
-        return !in_array($extension, $BLOCKED_EXTENSIONS);
-    }
-
-
 }

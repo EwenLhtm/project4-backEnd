@@ -2,11 +2,9 @@
 
 namespace App\Controller;
 
-use App\Entity\Fichier;
-use App\Entity\User;
-use App\Service\SeaweedS3Service;
-use App\Service\FichierService;
-use App\Repository\FichierRepository;
+use App\Entity\{Fichier, user};
+use App\Service\{SeaweedS3Service, FichierService, RequestValidator};
+use App\DTO\{UploadRequest};
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,6 +22,7 @@ final class FichierController extends AbstractController
     public function __construct(
         private readonly SeaweedS3Service $seaweedS3Service,
         private readonly FichierService $fichierService,
+        private readonly RequestValidator $requestValidator
     ){}
 
     #[Route('/upload', name: 'fichier_upload', methods: ['POST'])]
@@ -55,63 +54,33 @@ final class FichierController extends AbstractController
     )]
     public function upload(Request $request): JsonResponse
     {
-        $file = $request->files->get('file');
-
-        // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
-        $user = $this->getUser(); // Récupère l'utilisateur connecté
-
-        // Vérifie si le fichier est trouvé
-        if (!$file) {
-            return new JsonResponse(['error' => 'Aucun fichier fourni'], 400);
-        }
-
         try {
+            // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
+            $user = $this->getUser(); // Récupère l'utilisateur connecté
+            
+            $data = new UploadRequest();
+
+            $body = json_decode($request->getContent(), true);
+            $data->file = $body['file'] ?? null;
+            $data->expiration_time = $body['expiration_time'] ?? 7;
+            $data->password = $body['password'] ?? null;
+            $data->tags = $body['tags'] ?? [];
+
+            $this->requestValidator->validate($data);
+
             // Récupère le nom original du fichier et sa taille
-            $fileName = $file->getClientOriginalName();
-            $size = $file->getSize();
+            $fileName = $data->file->getClientOriginalName();
+            $size = $data->file->getSize();
 
-            // Vérifie si la taille du fichier dépasse la limite autorisée
-            if ($size > 1024 * 1024 * 1024) { // Limite de taille de fichier à 1 Go
-                return new JsonResponse(['error' => 'Le fichier est trop volumineux. La taille maximale autorisée est de 1 Go.'], 400);
-            }
-            // On définit la date d'expiration du fichier en fonction de l'entrée de l'utilisateur ou par défaut à 7 jours
-            $expirationTime = $request->request->get('expiration_time'); // Récupère le temps d'expiration si fourni
-            if ($expirationTime && $expirationTime <= 7 && $expirationTime >= 1) {
-                $expirationDate = new \datetime('+' . $expirationTime . ' days');
-            } else {
-                $expirationDate = new \datetime('+7 days'); // Par défaut, le fichier expire dans 7 jours
-            }
+            // Calcule la date d'expiration en fonction du temps d'expiration fourni
+            $expirationDate = (new \DateTime())->modify('+' . $data->expiration_time . ' days');
 
-            // Récupère le mot de passe si fourni et vérifie sa longueur
-            $password = $request->request->get('password'); // Récupère le mot de passe si fourni
-            if (!$password || strlen($password) === 0) {
-                $password = null; // Si aucun mot de passe n'est fourni, on le définit à null
-            } else if (strlen($password) < 6) {
-                return new JsonResponse(['error' => 'Le mot de passe doit contenir au moins 6 caractères.'], 400);
-            }
-
-            // On récupère le tableau de tags si fourni, sinon on le définit à un tableau vide
-            $tags = $request->request->get('tags'); // Récupère les tags si fournis
-            if (!$tags) {
-                $tags = []; // Si aucun tag n'est fourni, on le définit à un tableau vide
-            } else {
-                // On vérifie que les tags sont bien un tableau
-                if (!is_array($tags)) {
-                    return new JsonResponse(['error' => 'Les tags doivent être fournis sous forme de tableau.'], 400);
-                }
-            }
-            
-            // Vérifie si l'extension du fichier est autorisée
-            if (!Fichier::isExtensionAllowed($fileName)) {
-                return new JsonResponse(['error' => 'Extension de fichier non autorisée'], 400);
-            }
-            
             // Génère un token unique pour le fichier
             $token = bin2hex(random_bytes(16));
 
-            $fichier = $this->fichierService->createFichier($fileName, $token, $size, $expirationDate, false, $password, $user, $tags);
+            $fichier = $this->fichierService->createFichier($fileName, $token, $size, $expirationDate, false, $data->password, $user, $data->tags);
 
-            $this->seaweedS3Service->uploadFile($token, $file->getPathname(), $file->getMimeType());
+            $this->seaweedS3Service->uploadFile($token, $fichier->getName(), $data->file->getMimeType());
 
             return new JsonResponse(['message' => 'Fichier enregistré avec succès', 'fichier' => $fichier], 200);
         } catch (\Exception $e) {
