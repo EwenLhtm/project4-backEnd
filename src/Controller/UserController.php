@@ -8,9 +8,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
+use OpenApi\Attributes as OA;
 
 use App\Service\UserService;
 
+#[OA\Tag(name: 'User')]
 #[Route('/api')]
 final class UserController extends AbstractController
 {
@@ -20,6 +22,27 @@ final class UserController extends AbstractController
     ){}
 
     #[Route('/login', name: 'login', methods: ['POST'])]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'email', type: 'string', example: 'jDoe@gmail.com'),
+                new OA\Property(property: 'password', type: 'string', example: 'jdoemdp127')
+            ]
+        )
+    )]
+    #[OA\Response(
+        response: 200,
+        description: 'Login successful',
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'message', type: 'string', example: 'Login successful'),
+                new OA\Property(property: 'token', type: 'string', example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...')
+            ]
+        )
+    )]
     public function login(Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
@@ -41,6 +64,30 @@ final class UserController extends AbstractController
     }
 
     #[Route('/register', name: 'register', methods: ['POST'])]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'email', type: 'string', example: 'jDoe@gmail.com'),
+                new OA\Property(property: 'password', type: 'string', example: 'jdoemdp127')
+            ]
+        )
+    )]
+    #[OA\Response(
+        response: 201,
+        description: 'Registration successful',
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'message', type: 'string', example: 'Registration successful'),
+                new OA\Property(property: 'user', type: 'object', properties: [
+                    new OA\Property(property: 'id', type: 'integer', example: 1),
+                    new OA\Property(property: 'email', type: 'string', example: 'jhon.doe@example.com')
+                ])
+            ]
+        )
+    )]
     public function register(Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);

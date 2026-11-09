@@ -1,0 +1,73 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: DataShare
+            description: transfert de fichiers
+            version: 1.0.0
+        security:
+            - bearer: []
+        components:
+            securitySchemes:
+                bearer:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+            User:
+                type: object
+                properties:
+                    id:
+                        type: integer
+                    email:
+                        type: string
+                    createdAt:
+                        type: string
+                        format: date-time
+                    lastLogin:
+                        type: string
+                        format: date-time
+                    roles:
+                        type: array
+                        items:
+                            type: string
+            Tag:
+                type: object
+                properties:
+                    id:
+                        type: integer
+                    name:
+                        type: string
+                    user:
+                        $ref: '#/components/schemas/User'
+            Fichier:
+                type: object
+                properties:
+                    id:
+                        type: integer
+                    name:
+                        type: string
+                    token:
+                        type: string
+                    url_token:
+                        type: string
+                    size:
+                        type: integer
+                    upload_date:
+                        type: string
+                        format: date-time
+                    expiration_date:
+                        type: string
+                        format: date-time
+                    isExpired:
+                        type: boolean
+                    Tags:
+                        type: array
+                        items:
+                            $ref: '#/components/schemas/Tag'
+    areas: # to filter documented areas
+        path_patterns:
+            - ^/api(?!/doc$) # Accepts routes under /api except /api/doc
+    models:
+        names:
+            - alias: Fichier
+              type: App\Entity\Fichier
+              groups: ['fichier:read']

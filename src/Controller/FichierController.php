@@ -14,7 +14,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Nelmio\ApiDocBundle\Attribute\Model;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Fichier')]
 #[Route('/api')]
 final class FichierController extends AbstractController
 {
@@ -24,6 +27,32 @@ final class FichierController extends AbstractController
     ){}
 
     #[Route('/upload', name: 'fichier_upload', methods: ['POST'])]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\MediaType(
+            mediaType: 'multipart/form-data',
+            schema: new OA\Schema(
+                type: 'object',
+                properties: [
+                    new OA\Property(property: 'file',type: 'string',format: 'binary'),
+                    new OA\Property(property: 'expiration_time',type: 'integer',example: 7),
+                    new OA\Property(property: 'password',type: 'string',example: 'password123'),
+                    new OA\Property(property: 'tags',type: 'array',items: new OA\Items(type: 'string'),example: ['tag1', 'tag2'])
+                ]
+            )
+        )
+    )]
+    #[OA\Response(
+        response: 200,
+        description: 'File uploaded successfully',
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'message', type: 'string', example: 'Fichier enregistré avec succès'),
+                new OA\Property(property: 'fichier', ref: new Model( type: Fichier::class, groups: ['fichier:read']))
+            ]
+        )
+    )]
     public function upload(Request $request): JsonResponse
     {
         $file = $request->files->get('file');
@@ -89,7 +118,24 @@ final class FichierController extends AbstractController
             return new JsonResponse(['error' => $e->getMessage()], 500);
         }
     }
-
+    
+    #[OA\Parameter(
+        name: 'token',
+        in: 'path',
+        description: 'Token du fichier',
+        required: true,
+        schema: new OA\Schema(type: 'string')
+    )]
+    #[OA\Response(
+        response: 200,
+        description: 'File downloaded successfully',
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'message', type: 'string', example: 'Fichier téléchargé avec succès')
+            ]
+        )
+    )]
     #[Route('/download/{token}', name: 'fichier_download', methods: ['GET'])]
     public function download(Request $request): Response
     {
@@ -154,6 +200,24 @@ final class FichierController extends AbstractController
     }
 
     #[Route('/info/{token}', name: 'fichier_info', methods: ['GET'])]
+    #[OA\Parameter(
+        name: 'token',
+        in: 'path',
+        description: 'Token du fichier',
+        required: true,
+        schema: new OA\Schema(type: 'string')
+    )]
+    #[OA\Response(
+        response: 200,
+        description: 'File info retrieved successfully',
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'message', type: 'string', example: 'Fichier récupéré avec succès'),
+                new OA\Property(property: 'fichier', ref: new Model( type: Fichier::class, groups: ['fichier:read']))
+            ]
+        )
+    )]
     public function info(string $token): JsonResponse
     {
         try {
@@ -170,6 +234,21 @@ final class FichierController extends AbstractController
     }
 
     #[Route('/history', name: 'fichier_history', methods: ['GET'])]
+    #[OA\Response(
+        response: 200,
+        description: 'File history retrieved successfully',
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'message', type: 'string', example: 'Historique récupéré avec succès'),
+                new OA\Property(
+                    property: 'fichiers', 
+                    type: 'array', 
+                    items: new OA\Items(type: 'object', ref: new Model( type: Fichier::class, groups: ['fichier:read']))
+                )
+            ]
+        )
+    )]
     public function history(): JsonResponse
     {
 
@@ -190,6 +269,23 @@ final class FichierController extends AbstractController
     }
 
     #[Route('/delete/{id}', name: 'fichier_delete', methods: ['DELETE'])]
+    #[OA\Parameter(
+        name: 'id',
+        in: 'path',
+        description: 'ID du fichier',
+        required: true,
+        schema: new OA\Schema(type: 'integer')
+    )]
+    #[OA\Response(
+        response: 200,
+        description: 'File deleted successfully',
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'message', type: 'string', example: 'Fichier supprimé avec succès')
+            ]
+        )
+    )]
     public function delete(int $id): JsonResponse
     {
         try {
