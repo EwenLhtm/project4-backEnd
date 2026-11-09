@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\TagRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: TagRepository::class)]
@@ -17,7 +19,19 @@ class Tag
     private ?string $name = null;
 
     #[ORM\ManyToOne(inversedBy: 'tags')]
-    private ?Fichier $fichier = null;
+    #[ORM\JoinColumn(nullable: false)]
+    private ?User $Creator = null;
+
+    /**
+     * @var Collection<int, Fichier>
+     */
+    #[ORM\ManyToMany(targetEntity: Fichier::class, inversedBy: 'tags')]
+    private Collection $Fichiers;
+
+    public function __construct()
+    {
+        $this->Fichiers = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -36,14 +50,38 @@ class Tag
         return $this;
     }
 
-    public function getFichier(): ?Fichier
+    public function getCreator(): ?User
     {
-        return $this->fichier;
+        return $this->Creator;
     }
 
-    public function setFichier(?Fichier $fichier): static
+    public function setCreator(?User $Creator): static
     {
-        $this->fichier = $fichier;
+        $this->Creator = $Creator;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Fichier>
+     */
+    public function getFichiers(): Collection
+    {
+        return $this->Fichiers;
+    }
+
+    public function addFichier(Fichier $fichier): static
+    {
+        if (!$this->Fichiers->contains($fichier)) {
+            $this->Fichiers->add($fichier);
+        }
+
+        return $this;
+    }
+
+    public function removeFichier(Fichier $fichier): static
+    {
+        $this->Fichiers->removeElement($fichier);
 
         return $this;
     }

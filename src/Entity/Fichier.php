@@ -58,7 +58,7 @@ class Fichier
     /**
      * @var Collection<int, Tag>
      */
-    #[ORM\OneToMany(targetEntity: Tag::class, mappedBy: 'fichier')]
+    #[ORM\ManyToMany(targetEntity: Tag::class, mappedBy: 'Fichiers')]
     private Collection $tags;
 
     public function __construct()
@@ -193,8 +193,8 @@ class Fichier
     }
 
     /**
-    * @return Collection<int, Tag>
-    */
+     * @return Collection<int, Tag>
+     */
     public function getTags(): Collection
     {
         return $this->tags;
@@ -204,7 +204,7 @@ class Fichier
     {
         if (!$this->tags->contains($tag)) {
             $this->tags->add($tag);
-            $tag->setFichier($this);
+            $tag->addFichier($this);
         }
 
         return $this;
@@ -213,10 +213,7 @@ class Fichier
     public function removeTag(Tag $tag): static
     {
         if ($this->tags->removeElement($tag)) {
-            // set the owning side to null (unless already changed)
-            if ($tag->getFichier() === $this) {
-                $tag->setFichier(null);
-            }
+            $tag->removeFichier($this);
         }
 
         return $this;
