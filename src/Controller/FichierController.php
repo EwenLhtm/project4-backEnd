@@ -92,6 +92,73 @@ final class FichierController extends AbstractController
             return new JsonResponse(['error' => $e->getMessage()], 500);
         }
     }
+
+    #[Route('/upload_anonymous', name: 'fichier_upload_anonymous', methods: ['POST'])]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\MediaType(
+            mediaType: 'multipart/form-data',
+            schema: new OA\Schema(
+                type: 'object',
+                properties: [
+                    new OA\Property(property: 'file',type: 'string',format: 'binary'),
+                    new OA\Property(property: 'expiration_time',type: 'integer',example: 7),
+                    new OA\Property(property: 'password',type: 'string',example: 'password123'),
+                ]
+            )
+        )
+    )]
+    #[OA\Response(
+        response: 200,
+        description: 'File uploaded successfully',
+        content: new OA\JsonContent(
+            type: 'object',
+            properties: [
+                new OA\Property(property: 'message', type: 'string', example: 'Fichier enregistré avec succès'),
+                new OA\Property(property: 'fichier', ref: new Model( type: Fichier::class, groups: ['fichier:read']))
+            ]
+        )
+    )]
+    public function upload_anonymous(Request $request): JsonResponse
+    {
+        try {
+            $user = $this->getUser(); // Récupère l'utilisateur connecté, peut être null pour un utilisateur anonyme
+
+            if ($user) {
+                return new JsonResponse(['error' => 'Vous êtes déjà connecté, utilisez l\'endpoint /upload pour les utilisateurs connectés.'], 403);
+            }
+            
+            $data = new UploadRequest();
+            $file = $request->files->get('file');
+
+            $body = json_decode($request->getContent(), true);
+            $data->file = $file ?? null;
+            $data->expiration_time = $body['expiration_time'] ?? 7;
+            $data->password = $body['password'] ?? null;
+
+            $this->requestValidator->validate($data);
+
+            // Récupère le nom original du fichier et sa taille
+            $fileName = $data->file->getClientOriginalName();
+            $size = $data->file->getSize();
+
+            // Calcule la date d'expiration en fonction du temps d'expiration fourni
+            $expirationDate = (new \DateTime())->modify('+' . $data->expiration_time . ' days');
+
+            // Génère un token unique pour le fichier
+            $token = bin2hex(random_bytes(16));
+
+            $fichier = $this->fichierService->createFichier($fileName, $token, $size, $expirationDate, false, $data->password, null, []);
+
+            $this->seaweedS3Service->uploadFile($token, $file->getPathname(), $file->getMimeType());
+
+            return $this->json(['message' => 'Fichier enregistré avec succès', 'fichier' => $fichier], 200, [], ['groups' => 'fichier:read']);
+        }catch (UnprocessableEntityHttpException $e) {
+            return new JsonResponse(['message' => 'Données invalides', 'errors' => json_decode($e->getMessage(), true)], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }  catch (\Exception $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 500);
+        }
+    }
     
     #[OA\Parameter(
         name: 'token',

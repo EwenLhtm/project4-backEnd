@@ -37,7 +37,7 @@ class FichierService
         return $this->fichierRepository->findOneBy(['url_token' => $token]);
     }
 
-    public function createFichier(string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password, User $user, array $tags): Fichier
+    public function createFichier(string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password, ?User $user, array $tags): Fichier
     {
         $fichier = new Fichier();
         $fichier->setName($name);
