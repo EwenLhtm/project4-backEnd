@@ -2,21 +2,24 @@
 
 namespace App\Service;
 
-use App\Entity\Tag;
+use App\Entity\{Tag, User};
 use App\Repository\TagRepository;
 
 class TagService
 {
-    private TagRepository $tagRepository;
 
-    public function __construct(TagRepository $tagRepository)
+    public function __construct(
+        private readonly TagRepository $tagRepository
+    ){}
+
+    public function getAllTags(User $user): array
     {
-        $this->tagRepository = $tagRepository;
+        return $user->getTags()->toArray();
     }
 
-    public function getAllTags(): array
+    public function getAllTagsByName(array $names): array
     {
-        return $this->tagRepository->findAll();
+        return $this->tagRepository->findBy(['name' => array_map('strtolower', $names)]);
     }
 
     public function getTagById(int $id): ?Tag
@@ -24,8 +27,17 @@ class TagService
         return $this->tagRepository->find($id);
     }
 
+    public function getTagByName(string $name): ?Tag
+    {
+        return $this->tagRepository->findOneBy(['name' => strtolower($name)]);
+    }
+
     public function createTag(string $name, ?string $color): Tag
     {
+        if ($this->tagRepository->findOneBy(['name' => strtolower($name)])) {
+            throw new \InvalidArgumentException('Tag already exists');
+        }
+
         $tag = new Tag();
         $tag->setName($name);
 
@@ -36,6 +48,9 @@ class TagService
 
     public function updateTag(Tag $tag, string $name, ?string $color): Tag
     {
+        if ($this->tagRepository->findOneBy(['name' => strtolower($name)])) {
+            throw new \InvalidArgumentException('Tag already exists');
+        }
         $tag->setName($name);
 
         $this->tagRepository->save($tag, true);

@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\{Fichier, user};
-use App\Service\{SeaweedS3Service, FichierService, RequestValidator};
+use App\Service\{SeaweedS3Service, FichierService, RequestValidator, TagService};
 use App\DTO\{UploadRequest};
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,7 +23,8 @@ final class FichierController extends AbstractController
     public function __construct(
         private readonly SeaweedS3Service $seaweedS3Service,
         private readonly FichierService $fichierService,
-        private readonly RequestValidator $requestValidator
+        private readonly RequestValidator $requestValidator,
+        private readonly TagService $tagService
     ){}
 
     #[Route('/upload', name: 'fichier_upload', methods: ['POST'])]
@@ -207,6 +208,13 @@ final class FichierController extends AbstractController
     }
 
     #[Route('/history', name: 'fichier_history', methods: ['GET'])]
+    #[OA\Parameter(
+        name: 'tag',
+        in: 'query',
+        description: 'Filtrer par tag',
+        required: false,
+        schema: new OA\Schema(type: 'string')
+    )]
     #[OA\Response(
         response: 200,
         description: 'File history retrieved successfully',
@@ -222,9 +230,8 @@ final class FichierController extends AbstractController
             ]
         )
     )]
-    public function history(): JsonResponse
+    public function history(?string $tagSearch = null): JsonResponse
     {
-
         // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
         /** @var User $user */
         $user = $this->getUser(); // Récupère l'utilisateur connecté
@@ -237,6 +244,22 @@ final class FichierController extends AbstractController
         $fichiers = array_filter($user->getFichiers()->toArray(), function (Fichier $fichier) {
             return !$fichier->isExpired();
         });
+
+        if ($tagSearch) {
+            $tagNames = array_map('trim', explode(',', $tagSearch));
+
+            $tags = $this->tagService->getAllTagsByName($tagNames);
+
+            $fichiers = array_filter($fichiers, function (Fichier $fichier) use ($tags) {
+                foreach ($fichier->getTags() as $tag) {
+                    if (in_array($tag, $tags, true)) {
+                        return true;
+                        break; // Le fichier a au moins un tag correspondant, on le garde
+                    }
+                }
+                return false;
+            });
+        }
 
         return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $fichiers], 200, [], ['groups' => 'fichier:read']);
     }

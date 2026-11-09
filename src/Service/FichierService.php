@@ -12,7 +12,8 @@ class FichierService
 
     public function __construct(
         private readonly FichierRepository $fichierRepository,
-        private readonly EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $entityManager,
+        private readonly TagService $tagService
     ){}
 
     public function getAllFichiers(User $user): array
@@ -56,7 +57,16 @@ class FichierService
         }
         $fichier->addCreator($user);
 
-        foreach ($tags as $tag) {
+        foreach ($tags as $tagName) {
+            $tag = $this->tagService->getTagByName($tagName);
+            if (!$tag) {
+                $tag = $this->tagService->createTag($tagName, null);
+            }
+
+            if ($fichier->getTags()->contains($tag)) {
+                continue; // Le tag est déjà associé au fichier, on passe au suivant
+            }
+
             $fichier->addTag($tag);
         }
 
@@ -66,7 +76,7 @@ class FichierService
         return $fichier;
     }
 
-    public function updateFichier(Fichier $fichier, User $user, string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password): Fichier
+    public function updateFichier(Fichier $fichier, User $user, string $name, string $token, int $size, \DateTime $expiration_date, bool $isExpired, ?string $password, array $tags): Fichier
     {
         if (!$fichier->getCreator()->contains($user)) {
             throw new \Exception("L'utilisateur n'est pas le créateur du fichier.");
@@ -82,6 +92,18 @@ class FichierService
         if ($password) {
             $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
             $fichier->setPassword($hashedPassword);
+        }
+
+        // Gestion des tags
+        foreach ($tags as $tagName) {
+            $tag = $this->tagService->getTagByName($tagName);
+            if (!$tag) {
+                $tag = $this->tagService->createTag($tagName, null);
+            }
+
+            if (!$fichier->getTags()->contains($tag)) {
+                $fichier->addTag($tag); // Ajoute le tag au fichier si ce n'est pas déjà fait
+            }
         }
 
         $this->fichierRepository->save($fichier, true);

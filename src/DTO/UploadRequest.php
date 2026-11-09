@@ -35,6 +35,12 @@ class UploadRequest
     )]
     public ?string $password = null;
 
+    /** @var array<string> */
+    #[Assert\Type('array')]
+    #[Assert\All([
+        new Assert\NotBlank(),
+        new Assert\Length(min: 1, max: 30, minMessage: "Chaque tag doit contenir au moins {{ limit }} caractère.", maxMessage: "Chaque tag ne doit pas dépasser {{ limit }} caractères."),
+    ])]
     public array $tags = [];
 
     #[Assert\Callback]
