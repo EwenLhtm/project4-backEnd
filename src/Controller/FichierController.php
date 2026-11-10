@@ -63,7 +63,7 @@ final class FichierController extends AbstractController
             $data = new UploadRequest();
             $file = $request->files->get('file');
 
-            $body = json_decode($request->getContent(), true);
+            $body = $request->request->all();
             $data->file = $file ?? null;
             $data->expiration_time = $body['expiration_time'] ?? 7;
             $data->password = $body['password'] ?? null;
@@ -276,7 +276,7 @@ final class FichierController extends AbstractController
 
     #[Route('/history', name: 'fichier_history', methods: ['GET'])]
     #[OA\Parameter(
-        name: 'tag',
+        name: 'tags',
         in: 'query',
         description: 'Filtrer par tag',
         required: false,
@@ -297,38 +297,44 @@ final class FichierController extends AbstractController
             ]
         )
     )]
-    public function history(?string $tagSearch = null): JsonResponse
+    public function history(Request $request): JsonResponse
     {
-        // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
-        /** @var User $user */
-        $user = $this->getUser(); // Récupère l'utilisateur connecté
+        try {
+             // Récupère l'utilisateur connecté à partir de l'ID fourni dans la requête
+            /** @var User $user */
+            $user = $this->getUser(); // Récupère l'utilisateur connecté
 
-        if (!$user) {
-            return new JsonResponse(['error' => 'User not found'], 404);
-        }
+            if (!$user) {
+                return new JsonResponse(['error' => 'User not found'], 404);
+            }
 
-        // Filtre les fichiers pour ne garder que ceux qui ne sont pas expirés
-        $fichiers = array_filter($user->getFichiers()->toArray(), function (Fichier $fichier) {
-            return !$fichier->isExpired();
-        });
-
-        if ($tagSearch) {
-            $tagNames = array_map('trim', explode(',', $tagSearch));
-
-            $tags = $this->tagService->getAllTagsByName($tagNames);
-
-            $fichiers = array_filter($fichiers, function (Fichier $fichier) use ($tags) {
-                foreach ($fichier->getTags() as $tag) {
-                    if (in_array($tag, $tags, true)) {
-                        return true;
-                        break; // Le fichier a au moins un tag correspondant, on le garde
-                    }
-                }
-                return false;
+            // Filtre les fichiers pour ne garder que ceux qui ne sont pas expirés
+            $fichiers = array_filter($user->getFichiers()->toArray(), function (Fichier $fichier) {
+                return !$fichier->isExpired();
             });
-        }
 
-        return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $fichiers], 200, [], ['groups' => 'fichier:read']);
+            $tagSearch = $request->query->get('tags');
+
+            if ($tagSearch) {
+                $tagNames = array_map('trim', explode(',', $tagSearch));
+
+                $tags = $this->tagService->getAllTagsByName($tagNames);
+
+                $fichiers = array_filter($fichiers, function (Fichier $fichier) use ($tags) {
+                    foreach ($fichier->getTags() as $tag) {
+                        if (in_array($tag, $tags, true)) {
+                            return true;
+                            break; // Le fichier a au moins un tag correspondant, on le garde
+                        }
+                    }
+                    return false;
+                });
+            }
+
+            return $this->json(['message' => 'Historique récupéré avec succès', 'fichiers' => $fichiers], 200, [], ['groups' => 'fichier:read']);
+        } catch (\Exception $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 500);
+        }  
     }
 
     #[Route('/delete/{id}', name: 'fichier_delete', methods: ['DELETE'])]

@@ -80,7 +80,8 @@ final class UserController extends AbstractController
             type: 'object',
             properties: [
                 new OA\Property(property: 'email', type: 'string', example: 'jDoe@gmail.com'),
-                new OA\Property(property: 'password', type: 'string', example: 'jdoemdp127')
+                new OA\Property(property: 'password', type: 'string', example: 'jdoemdp127'),
+                new OA\Property(property: 'passwordConfirmation', type: 'string', example: 'jdoemdp127')
             ]
         )
     )]

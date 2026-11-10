@@ -4,12 +4,14 @@ namespace App\Service;
 
 use App\Entity\{Tag, User};
 use App\Repository\TagRepository;
+use Doctrine\ORM\EntityManagerInterface;
 
 class TagService
 {
 
     public function __construct(
-        private readonly TagRepository $tagRepository
+        private readonly TagRepository $tagRepository,
+        private readonly EntityManagerInterface $entityManager
     ){}
 
     public function getAllTags(User $user): array
@@ -32,7 +34,7 @@ class TagService
         return $this->tagRepository->findOneBy(['name' => strtolower($name)]);
     }
 
-    public function createTag(string $name, ?string $color): Tag
+    public function createTag(string $name, User $user): Tag
     {
         if ($this->tagRepository->findOneBy(['name' => strtolower($name)])) {
             throw new \InvalidArgumentException('Tag already exists');
@@ -40,8 +42,10 @@ class TagService
 
         $tag = new Tag();
         $tag->setName($name);
+        $tag->setCreator($user);
 
-        $this->tagRepository->save($tag, true);
+        $this->entityManager->persist($tag);
+        $this->entityManager->flush();
 
         return $tag;
     }

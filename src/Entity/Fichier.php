@@ -59,6 +59,7 @@ class Fichier
      * @var Collection<int, Tag>
      */
     #[ORM\ManyToMany(targetEntity: Tag::class, mappedBy: 'Fichiers')]
+    #[Groups(['fichier:read'])]
     private Collection $tags;
 
     public function __construct()

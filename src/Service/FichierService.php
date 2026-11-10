@@ -58,10 +58,12 @@ class FichierService
         }
         $fichier->addCreator($user);
 
+        $this->entityManager->persist($fichier);
+
         foreach ($tags as $tagName) {
             $tag = $this->tagService->getTagByName($tagName);
             if (!$tag) {
-                $tag = $this->tagService->createTag($tagName, null);
+                $tag = $this->tagService->createTag($tagName, $user);
             }
 
             if ($fichier->getTags()->contains($tag)) {
@@ -70,8 +72,7 @@ class FichierService
 
             $fichier->addTag($tag);
         }
-
-        $this->entityManager->persist($fichier);
+        
         $this->entityManager->flush();
 
         return $fichier;
@@ -99,7 +100,7 @@ class FichierService
         foreach ($tags as $tagName) {
             $tag = $this->tagService->getTagByName($tagName);
             if (!$tag) {
-                $tag = $this->tagService->createTag($tagName, null);
+                $tag = $this->tagService->createTag($tagName, $user);
             }
 
             if (!$fichier->getTags()->contains($tag)) {
