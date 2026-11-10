@@ -34,6 +34,8 @@ security:
         - { path: ^/api/login$, roles: PUBLIC_ACCESS }
         - { path: ^/api/register$, roles: PUBLIC_ACCESS }
         - { path: ^/api/debug-auth-header$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/download, roles: PUBLIC_ACCESS }
+        - { path: ^/api/upload_anonymous, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:

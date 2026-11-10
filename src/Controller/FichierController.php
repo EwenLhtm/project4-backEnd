@@ -189,11 +189,6 @@ final class FichierController extends AbstractController
                 return new JsonResponse(['error' => 'Fichier non trouvé'], 404);
             }
 
-            // Vérifie si le fichier appartient à l'utilisateur connecté
-            if (!$fichier->getCreator()->contains($user)) {
-                return new JsonResponse(['error' => 'Vous n\'avez pas la permission de télécharger ce fichier'], 403);
-            }
-
             // Vérifie si le fichier est expiré
             if ($fichier->isExpired()) {
                 return new JsonResponse(['error' => 'Le fichier est expiré'], 403);
