@@ -183,6 +183,13 @@ Quand une suite de tests est présente, elle peut être lancée avec :
 php bin/phpunit
 ```
 
+Pour générer un rapport de couverture, activez Xdebug ou PCOV dans PHP puis
+exécutez :
+
+```bash
+php bin/phpunit --coverage-html coverage
+```
+
 Vérifier la configuration et les routes avec :
 
 ```bash

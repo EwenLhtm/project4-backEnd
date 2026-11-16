@@ -16,6 +16,24 @@ class FichierRepository extends ServiceEntityRepository
         parent::__construct($registry, Fichier::class);
     }
 
+    public function save(Fichier $fichier, bool $flush = false): void
+    {
+        $this->getEntityManager()->persist($fichier);
+
+        if ($flush) {
+            $this->getEntityManager()->flush();
+        }
+    }
+
+    public function remove(Fichier $fichier, bool $flush = false): void
+    {
+        $this->getEntityManager()->remove($fichier);
+
+        if ($flush) {
+            $this->getEntityManager()->flush();
+        }
+    }
+
 //    /**
 //     * @return Fichier[] Returns an array of Fichier objects
 //     */

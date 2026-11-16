@@ -23,7 +23,7 @@ class RequestValidator
             }
 
             throw new UnprocessableEntityHttpException(
-                json_encode($messages)
+                json_encode($messages, JSON_UNESCAPED_UNICODE)
             );
         }
     }

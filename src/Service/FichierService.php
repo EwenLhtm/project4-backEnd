@@ -30,7 +30,7 @@ class FichierService
             return null; // L'utilisateur n'est pas le créateur du fichier
         }
 
-        return $this->fichierRepository->find($id);
+        return $fichier;
     }
 
     public function getFichierByToken(string $token): ?Fichier

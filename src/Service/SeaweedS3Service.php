@@ -13,9 +13,10 @@ class SeaweedS3Service
         string $region,
         string $accessKey,
         string $secretKey,
-        private readonly string $bucket
+        private readonly string $bucket,
+        ?S3Client $s3Client = null
     ) {
-        $this->s3Client = new S3Client([
+        $this->s3Client = $s3Client ?? new S3Client([
             'version' => 'latest',
             'region' => $region,
             'endpoint' => $endpoint,

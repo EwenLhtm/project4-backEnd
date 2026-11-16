@@ -11,6 +11,7 @@
         "api-platform/symfony": "^5.0",
         "aws/aws-sdk-php": "^3.401",
         "doctrine/doctrine-bundle": "^2.19",
+        "doctrine/doctrine-fixtures-bundle": "*",
         "doctrine/doctrine-migrations-bundle": "^3.7",
         "doctrine/orm": "^3.7",
         "lexik/jwt-authentication-bundle": "^3.2",
@@ -39,6 +40,8 @@
         "zircote/swagger-php": "^7.2"
     },
     "require-dev": {
+        "phpunit/phpunit": "^11.5",
+        "symfony/browser-kit": "7.4.*",
         "symfony/maker-bundle": "^1.68"
     },
     "config": {
