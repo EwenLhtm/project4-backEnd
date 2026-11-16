@@ -277,7 +277,7 @@ class FichierServiceTest extends TestCase
             $expirationDate,
             false,
             null,
-            []
+            ['sport']
         );
 
         self::assertSame($fichier, $result);
