@@ -18,10 +18,6 @@ class AppFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
-        if ($this->kernel->getEnvironment() === 'test') {
-            return;
-        }
-
         /**
          * User data
          * 
