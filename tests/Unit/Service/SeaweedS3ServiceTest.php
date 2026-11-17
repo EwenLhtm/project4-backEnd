@@ -22,8 +22,10 @@ class SeaweedS3ServiceTest extends TestCase
 
     protected function setUp(): void
     {
+        // Crée un mock du client S3 pour simuler les interactions avec le service S3
         $this->mockHandler = new MockHandler();
 
+        // Crée un client S3 avec le mock handler
         $this->s3Client = new S3Client([
             'version' => 'latest',
             'region' => 'us-east-1',
@@ -36,6 +38,7 @@ class SeaweedS3ServiceTest extends TestCase
             'handler' => $this->mockHandler,
         ]);
 
+        // Crée une instance du service SeaweedS3Service avec le client S3 mocké
         $this->seaweedS3Service = new SeaweedS3Service(
             'http://localhost:8333',
             'us-east-1',

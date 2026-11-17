@@ -30,24 +30,30 @@ class RequestValidatorTest extends TestCase
     // Teste que la validation ne déclenche pas d'exception lorsque les données sont valides
     public function testValidateDoesNotThrowExceptionWhenDataIsValid(): void
     {
+        // Données de test valides
         $data = new \stdClass();
 
+        // Configure le mock pour retourner une liste de violations vide
         $this->validator
             ->expects(self::once())
             ->method('validate')
             ->with($data)
             ->willReturn(new ConstraintViolationList());
 
+        // Appelle la méthode validate du service
         $this->requestValidator->validate($data);
 
+        // Vérifie qu'aucune exception n'a été déclenchée
         self::assertTrue(true);
     }
 
     // Teste que la validation déclenche une exception lorsque les données sont invalides
     public function testValidateThrowsExceptionWhenDataIsInvalid(): void
     {
+        // Données de test invalides
         $data = new \stdClass();
 
+        // Crée une violation de contrainte pour simuler une erreur de validation
         $violation = new ConstraintViolation(
             'Cette valeur ne doit pas être vide.',
             null,
@@ -57,14 +63,17 @@ class RequestValidatorTest extends TestCase
             ''
         );
 
+        // Crée une liste de violations contenant la violation simulée
         $violations = new ConstraintViolationList([$violation]);
 
+        // Configure le mock pour retourner la liste de violations
         $this->validator
             ->expects(self::once())
             ->method('validate')
             ->with($data)
             ->willReturn($violations);
 
+        // Appelle la méthode validate du service et vérifie qu'une exception est déclenchée
         try {
             $this->requestValidator->validate($data);
             self::fail('Une exception aurait dû être déclenchée.');
@@ -79,8 +88,10 @@ class RequestValidatorTest extends TestCase
     // Teste que la validation retourne toutes les erreurs lorsque plusieurs violations sont présentes
     public function testValidateReturnsAllErrors(): void
     {
+        // Données de test invalides
         $data = new \stdClass();
 
+        // Crée plusieurs violations de contrainte pour simuler des erreurs de validation
         $violations = new ConstraintViolationList([
             new ConstraintViolation(
                 'Email invalide.',
@@ -100,11 +111,13 @@ class RequestValidatorTest extends TestCase
             )
         ]);
 
+        // Configure le mock pour retourner la liste de violations
         $this->validator
             ->expects(self::once())
             ->method('validate')
             ->willReturn($violations);
 
+        // Appelle la méthode validate du service et vérifie qu'une exception est déclenchée avec toutes les erreurs
         try {
             $this->requestValidator->validate($data);
             self::fail('Une exception aurait dû être déclenchée.');
