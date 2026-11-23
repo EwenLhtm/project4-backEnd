@@ -177,7 +177,7 @@ class Fichier
         return $this->creator;
     }
 
-    public function addCreator(User $creator): static
+    public function addCreator(?User $creator): static
     {
         if (!$this->creator->contains($creator)) {
             $this->creator->add($creator);

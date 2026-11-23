@@ -181,8 +181,8 @@ final class FichierController extends AbstractController
     public function download(Request $request): Response
     {
         try {
-            /** @var User $user */
-            $user = $this->getUser(); // Récupère l'utilisateur connecté
+            // /** @var User $user */
+            // $user = $this->getUser(); // Récupère l'utilisateur connecté
             $fichier = $this->fichierService->getFichierByToken($request->attributes->get('token'));
 
             if (!$fichier) {
@@ -317,9 +317,15 @@ final class FichierController extends AbstractController
 
                 $fichiers = array_filter($fichiers, function (Fichier $fichier) use ($tags) {
                     foreach ($fichier->getTags() as $tag) {
-                        if (in_array($tag, $tags, true)) {
-                            return true;
-                            break; // Le fichier a au moins un tag correspondant, on le garde
+                        foreach ($tags as $searchedTag) {
+                            $sameId = $tag->getId() !== null
+                                && $searchedTag->getId() !== null
+                                && $tag->getId() === $searchedTag->getId();
+                            $sameName = $tag->getName() === $searchedTag->getName();
+
+                            if ($sameId || $sameName) {
+                                return true;
+                            }
                         }
                     }
                     return false;
