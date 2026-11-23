@@ -56,7 +56,10 @@ class FichierService
         } else {
             $fichier->setPassword(null);
         }
-        $fichier->addCreator($user);
+        
+        if ($user) {
+            $fichier->addCreator($user);
+        }
 
         $this->entityManager->persist($fichier);
 
