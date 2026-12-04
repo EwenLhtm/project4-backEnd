@@ -35,12 +35,36 @@ final class FichierController extends AbstractController
             schema: new OA\Schema(
                 type: 'object',
                 properties: [
-                    new OA\Property(property: 'file',type: 'string',format: 'binary'),
-                    new OA\Property(property: 'expiration_time',type: 'integer',example: 7),
-                    new OA\Property(property: 'password',type: 'string',example: 'password123'),
-                    new OA\Property(property: 'tags',type: 'array',items: new OA\Items(type: 'string'),example: ['tag1', 'tag2'])
+                    new OA\Property(
+                        property: 'file',
+                        type: 'string',
+                        format: 'binary'
+                    ),
+                    new OA\Property(
+                        property: 'expiration_time',
+                        type: 'integer',
+                        example: 7
+                    ),
+                    new OA\Property(
+                        property: 'password',
+                        type: 'string',
+                        example: 'password123'
+                    ),
+                    new OA\Property(
+                        property: 'tags[]',
+                        type: 'array',
+                        items: new OA\Items(type: 'string'),
+                        example: ['tag1', 'tag2']
+                    )
                 ]
-            )
+            ),
+            encoding: [
+                new OA\Encoding(
+                    property: 'tags[]',
+                    style: 'form',
+                    explode: false
+                )
+            ]
         )
     )]
     #[OA\Response(
@@ -177,7 +201,7 @@ final class FichierController extends AbstractController
             ]
         )
     )]
-    #[Route('/download/{token}', name: 'fichier_download', methods: ['GET'])]
+    #[Route('/download/{token}', name: 'fichier_download', methods: ['POST'])]
     public function download(Request $request): Response
     {
         try {
@@ -198,7 +222,7 @@ final class FichierController extends AbstractController
             if ($fichier->getPassword()) {
                 $password = $request->request->get('password');
                 if (!$password || !password_verify($password, $fichier->getPassword())) {
-                    return new JsonResponse(['error' => 'Mot de passe incorrect ou manquant'], 403);
+                    return new JsonResponse(['error' => 'Mot de passe incorrect ou manquant', 'test' => $password], 403);
                 }
             }
 
@@ -263,7 +287,12 @@ final class FichierController extends AbstractController
                 return new JsonResponse(['error' => 'Fichier non trouvé'], 404);
             }
 
-            return $this->json(['message' => 'Fichier récupéré avec succès', 'fichier' => $fichier], 200, [], ['groups' => 'fichier:read']);
+            $isPassword = false;
+            if ($fichier->getPassword()) {
+                $isPassword = true;
+            }
+
+            return $this->json(['message' => 'Fichier récupéré avec succès', 'fichier' => $fichier, 'password' => $isPassword], 200, [], ['groups' => 'fichier:read']);
         } catch (\Exception $e) {
             return new JsonResponse(['error' => $e->getMessage()], 500);
         }
