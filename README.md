@@ -115,18 +115,21 @@ La réponse contient un token JWT valable 3600 secondes.
 
 ## Endpoints
 
-Toutes les routes ci-dessous, à l'exception de `/register` et `/login`,
-nécessitent l'en-tête `Authorization`.
+Le contrat détaillé frontend/backend (formats des requêtes et réponses,
+authentification, validations et erreurs) se trouve dans
+[docs/API.md](docs/API.md). La documentation OpenAPI générée est également
+disponible sur `/api/doc` et `/api/doc.json`.
 
 | Méthode | Route | Description |
 | --- | --- | --- |
 | `POST` | `/api/register` | Créer un compte |
 | `POST` | `/api/login` | Obtenir un token JWT |
-| `POST` | `/api/upload` | Envoyer un fichier |
+| `POST` | `/api/upload` | Envoyer un fichier (JWT requis) |
+| `POST` | `/api/upload_anonymous` | Envoyer un fichier sans compte |
 | `GET` | `/api/info/{token}` | Consulter les informations d'un fichier |
-| `GET` | `/api/download/{token}` | Télécharger un fichier |
-| `GET` | `/api/history` | Lister les fichiers non expirés de l'utilisateur |
-| `DELETE` | `/api/delete/{id}` | Supprimer un fichier |
+| `POST` | `/api/download/{token}` | Télécharger un fichier |
+| `GET` | `/api/history` | Lister les fichiers du compte (JWT requis) |
+| `DELETE` | `/api/delete/{id}` | Supprimer un fichier (JWT requis) |
 
 ### Envoyer un fichier
 
@@ -152,15 +155,15 @@ Les extensions exécutables et les scripts dangereux sont refusés. Le champ
 ### Télécharger un fichier protégé
 
 Lorsqu'un mot de passe a été défini à l'envoi, il doit être fourni dans le
-corps de la requête GET sous le champ `password`.
+corps de la requête POST sous le champ `password`.
 
 ## Stockage et base de données
 
 - PostgreSQL conserve les utilisateurs, les métadonnées des fichiers et les
   tags.
 - SeaweedFS, via son interface S3, conserve le contenu binaire des fichiers.
-- Les fichiers expirent au bout de 7 jours par défaut et ne peuvent être
-  téléchargés par un autre utilisateur que leur créateur.
+- Les fichiers expirent au bout de 7 jours par défaut. L'historique inclut
+  les fichiers expirés ; l'API de téléchargement refuse leur accès.
 
 ## Structure du projet
 
