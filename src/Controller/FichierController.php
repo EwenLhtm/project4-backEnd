@@ -333,9 +333,7 @@ final class FichierController extends AbstractController
             }
 
             // Filtre les fichiers pour ne garder que ceux qui ne sont pas expirés
-            $fichiers = array_filter($user->getFichiers()->toArray(), function (Fichier $fichier) {
-                return !$fichier->isExpired();
-            });
+            $fichiers = $user->getFichiers()->toArray();
 
             $tagSearch = $request->query->get('tags');
 
