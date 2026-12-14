@@ -20,6 +20,7 @@ le serveur HTTP Symfony.
 ```bash
 composer install
 copy .env .env.local
+php bin/console secrets:generate-keys
 ```
 
 Sous Linux/macOS, utilisez `cp .env .env.local` à la place de `copy`.
