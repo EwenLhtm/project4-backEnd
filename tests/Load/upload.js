@@ -32,9 +32,6 @@ export default function (data) {
         params
     );
 
-    console.log(`Status : ${response.status}`);
-    console.log(`Body : ${response.body}`);
-
     check(response, {
         'Upload réussi (200)': (r) => r.status === 200,
         'Réponse JSON valide': (r) => {
